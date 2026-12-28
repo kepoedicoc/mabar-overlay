@@ -1,36 +1,41 @@
 <!doctype html><meta charset="utf-8"><title>Overlay mabar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
-html,body{background:transparent!important}
 *{box-sizing:border-box;margin:0}html,body{width:100%;height:100%;overflow:hidden}
-body{background:var(--bg);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;-webkit-app-region:drag;user-select:none}
-#box{position:absolute;top:0;left:0;padding:12px}
-header{height:52px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--a);margin-bottom:10px}
-h1{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tag{font-size:15px;font-weight:700;background:var(--a);color:#111;padding:4px 12px;border-radius:20px;white-space:nowrap}
+body{background:var(--bg);color:#fff;font-family:'Fredoka','Segoe UI',system-ui,sans-serif;text-align:center;-webkit-app-region:drag;user-select:none}
+#box{margin:0 auto;padding:12px;max-width:100%}
+header{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-bottom:3px solid var(--a);margin-bottom:10px}
+h1{font-size:25px;line-height:30px;font-weight:700;letter-spacing:.5px;white-space:nowrap;max-width:100%;overflow:hidden;color:var(--ct)}
+#tag{font-size:12px;line-height:15px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--a)}
 #stage{position:relative;overflow:hidden}
 .view{position:absolute;inset:0;opacity:0;transform:translateX(40px);transition:.45s ease}.view.on{opacity:1;transform:none}
-.r{height:46px;margin-bottom:8px;border-radius:12px;background:#ffffff17;display:flex;align-items:center;gap:12px;padding:0 12px;font-size:21px;font-weight:700;white-space:nowrap;overflow:hidden}
-.r b{min-width:28px;height:28px;border-radius:8px;background:var(--a);color:#111;display:grid;place-items:center;font-size:16px}
-.main .r{background:var(--a);color:#111}.main .r b{background:#111;color:#fff}
+.r{height:46px;margin-bottom:8px;border-radius:23px;background:#ffffff14;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;font-size:23px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden}
+.r span{min-width:0;overflow:hidden;line-height:36px}
+.r b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--a);color:#161b33;display:grid;place-items:center;font-size:15px}
+#v0 .r{color:var(--cp);border:2px solid var(--a)}#v1 .r{color:var(--cq)}#v0 .empty,.empty{opacity:.6;font-weight:500;font-size:19px;border-color:#ffffff30}
 .on .r{animation:in .5s ease backwards;animation-delay:calc(var(--i)*80ms)}@keyframes in{from{opacity:0;transform:translateY(14px)}}
-.main:not(.x) .r{}body:not(.clear) #v0 .r{background:#ffffff26;border:2px solid var(--a)}.empty{opacity:.65;text-align:center;line-height:46px}
-h1{color:var(--ct)}#v0 .r{color:var(--cp)}#v1 .r{color:var(--cq)}
-body.clear{background:transparent}.clear header{border:0;justify-content:center}.clear #tag{display:none}
-.clear .r{background:none;justify-content:center;font-size:26px;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000}
-.clear .r b{display:none}.clear h1{text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000}
-.clear .view{transition:transform .45s ease,visibility .45s;visibility:hidden;opacity:1;transform:translateX(110%)}.clear .view.on{visibility:visible;transform:none}
-.clear .on .r{animation-name:pop}@keyframes pop{from{transform:translateY(60px)}}
+/* mode "cuma nama" */
+.clear header{border:0}.clear #tag{display:none}.clear h1{font-size:30px;line-height:40px}
+.clear .r{background:none;border:0;font-size:29px}.clear .r b{display:none}
+.clear h1,.clear .r span{text-shadow:-2px -2px 0 #141833,2px -2px 0 #141833,-2px 2px 0 #141833,2px 2px 0 #141833,0 4px 8px #000a;padding:0 4px}
+/* di PC: biru gelap lembut. di link: transparan. ?hijau = green screen */
+body.clear{background:radial-gradient(circle at 50% 0,#2a3058,#171a30 75%)}
+body.clear.web{background:transparent}body.clear.web.hijau{background:#00ff00}
 </style>
 <div id="box"><header><h1 id="title"></h1><span id="tag"></span></header><div id="stage"><div class="view main" id="v0"></div><div class="view" id="v1"></div></div></div>
 <script>
-const $=i=>document.getElementById(i);let S,view=0,last=['',''],seen,timer,period,audio;
+const $=i=>document.getElementById(i);const LOCAL=location.port==='3000',API=LOCAL?'':'http://localhost:3000';
+if(!LOCAL)document.body.classList.add('web');if(new URLSearchParams(location.search).has('hijau'))document.body.classList.add('hijau');
+function fit(el){el.style.fontSize='';let f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&f>12)el.style.fontSize=--f+'px'}
+function fitAll(){fit($('title'));document.querySelectorAll('.r span').forEach(fit)}
+document.fonts.ready.then(()=>{if(S)fitAll()});
+let S,view=0,last=['',''],seen,timer,period,audio;
 function fill(i,names,empty){const key=JSON.stringify(names);if(key===last[i])return;last[i]=key;
-const rows=(names.length?names:[empty]).map((n,k)=>{const d=document.createElement('div');d.className='r'+(names.length?'':' empty');d.style.setProperty('--i',k);if(names.length){const b=document.createElement('b');b.textContent=k+1;d.append(b)}d.append(n);return d});$('v'+i).replaceChildren(...rows)}
+const rows=(names.length?names:[empty]).map((n,k)=>{const d=document.createElement('div');d.className='r'+(names.length?'':' empty');d.style.setProperty('--i',k);if(names.length){const b=document.createElement('b');b.textContent=k+1;d.append(b)}const t=document.createElement('span');t.textContent=n;d.append(t);return d});$('v'+i).replaceChildren(...rows)}
 function show(v){view=v;$('v0').classList.toggle('on',v==0);$('v1').classList.toggle('on',v==1);label()}
-function label(){const fresh=S.notice&&Date.now()-S.notice.at<4000;$('tag').textContent=view?'Antrean '+S.queue.length:'Sedang main';$('title').textContent=fresh?S.notice.text:S.set.clear?(view?'Antrean':'Sedang main'):S.set.title;$('title').style.fontSize=fresh?'17px':'24px'}
+function label(){const fresh=S.notice&&Date.now()-S.notice.at<4000;$('tag').textContent=view?'Antrean '+S.queue.length:'Sedang main';$('title').textContent=fresh?S.notice.text:S.set.clear?(view?'Antrean':'Sedang main'):S.set.title;fitAll()}
 function beep(){audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);g.gain.value=.12;o.frequency.value=880;o.start();o.stop(audio.currentTime+.14)}
-const src=new EventSource('http://localhost:3000/events');src.onerror=()=>{$('title').textContent='Tidak tersambung ke aplikasi'};
-src.onmessage=e=>{S=JSON.parse(e.data);const s=S.set;s.clear=true;s.sound=false;const r=document.body.style;
+new EventSource(API+'/events').onmessage=e=>{S=JSON.parse(e.data);const s=S.set,r=document.body.style;
 r.setProperty('--a',s.accent);document.body.classList.toggle('clear',s.clear);r.setProperty('--ct',s.ctitle);r.setProperty('--cp',s.cplay);r.setProperty('--cq',s.cqueue);r.setProperty('--bg',s.bg);
 const rows=Math.max(s.slots,s.show),b=$('box');b.style.width=s.width+'px';b.style.zoom=s.scale/100;$('stage').style.height=rows*54+'px';
 fill(0,S.playing.map(p=>p.nick),'Menunggu pemain');fill(1,S.queue.slice(0,s.show).map(p=>p.nick),'Antrean kosong');
